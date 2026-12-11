@@ -34,6 +34,25 @@ type GearApiResponse =
       message: string;
     };
 
+export type GearDetailsData = GearItem & {
+  provider: {
+    fullName: string;
+  };
+};
+
+type GearDetailsApiResponse =
+  | {
+      success: true;
+      statusCode: number;
+      message: string;
+      data: GearDetailsData;
+    }
+  | {
+      success: false;
+      statusCode: number;
+      message: string;
+    };
+
 export type GearFilters = {
   searchTerm?: string;
   brand?: string;
@@ -91,6 +110,41 @@ function isGearApiResponse(value: unknown): value is GearApiResponse {
   );
 }
 
+function isGearDetailsData(value: unknown): value is GearDetailsData {
+  const provider = isRecord(value) ? value.provider : undefined;
+  return (
+    isGearItem(value) &&
+    isRecord(provider) &&
+    typeof provider.fullName === "string"
+  );
+}
+
+function isGearDetailsApiResponse(value: unknown): value is GearDetailsApiResponse {
+  if (
+    !isRecord(value) ||
+    typeof value.success !== "boolean" ||
+    typeof value.statusCode !== "number" ||
+    typeof value.message !== "string"
+  ) {
+    return false;
+  }
+
+  return !value.success || isGearDetailsData(value.data);
+}
+
+async function fetchGearApi(path: string) {
+  const apiUrl = process.env.BACKEND_API_URL;
+  if (!apiUrl) {
+    throw new Error("BACKEND_API_URL is not configured.");
+  }
+
+  const token = (await cookies()).get("accessToken")?.value;
+  return fetch(`${apiUrl.replace(/\/+$/, "")}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    cache: "no-store",
+  });
+}
+
 export async function getAllGears(filters: GearFilters = {}): Promise<GearApiResponse> {
   const page = filters.page ?? 1;
   const limit = filters.limit ?? 10;
@@ -108,12 +162,6 @@ export async function getAllGears(filters: GearFilters = {}): Promise<GearApiRes
     throw new Error("Gear price filters are invalid.");
   }
 
-  const apiUrl = process.env.BACKEND_API_URL;
-  if (!apiUrl) {
-    throw new Error("BACKEND_API_URL is not configured.");
-  }
-
-  const token = (await cookies()).get("accessToken")?.value;
   const params = new URLSearchParams({
     page: String(page),
     limit: String(limit),
@@ -127,10 +175,7 @@ export async function getAllGears(filters: GearFilters = {}): Promise<GearApiRes
   if (filters.minPrice !== undefined) params.set("minPrice", String(filters.minPrice));
   if (filters.maxPrice !== undefined) params.set("maxPrice", String(filters.maxPrice));
 
-  const response = await fetch(`${apiUrl.replace(/\/+$/, "")}/api/providers/gears?${params}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    cache: "no-store",
-  });
+  const response = await fetchGearApi(`/api/providers/gears?${params}`);
   const result: unknown = await response.json();
 
   if (!isGearApiResponse(result)) {
@@ -157,4 +202,24 @@ export async function getAllGears(filters: GearFilters = {}): Promise<GearApiRes
       category: { name: gear.category.name },
     })),
   };
+}
+
+export async function getGearById(id: string): Promise<GearDetailsApiResponse> {
+  if (!id.trim()) {
+    throw new Error("A gear ID is required.");
+  }
+
+  const response = await fetchGearApi(
+    `/api/providers/gears/${encodeURIComponent(id)}`,
+  );
+  const result: unknown = await response.json();
+
+  if (!isGearDetailsApiResponse(result)) {
+    throw new Error("The gear detail API returned an invalid response.");
+  }
+  if (!response.ok && result.success) {
+    throw new Error(result.message || "Failed to retrieve gear details.");
+  }
+
+  return result;
 }

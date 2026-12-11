@@ -1,6 +1,6 @@
 "use client";
 
-import { ShoppingCart } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { GearItem } from "../_action/gearAction";
@@ -15,7 +15,14 @@ export function GearCard({ gear }: { gear: GearItem }) {
             <p className="text-xs font-medium uppercase tracking-wide text-white/60">
               {gear.category.name}
             </p>
-            <h2 className="mt-1 text-lg font-semibold">{gear.title}</h2>
+            <h2 className="mt-1 text-lg font-semibold">
+              <Link
+                href={`/gear/${gear.id}`}
+                className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {gear.title}
+              </Link>
+            </h2>
           </div>
           <p className="shrink-0 text-right font-semibold">
             ${gear.dailyRate}
@@ -23,7 +30,10 @@ export function GearCard({ gear }: { gear: GearItem }) {
           </p>
         </div>
 
-        <p className="text-sm text-white/60">{gear.description}</p>
+        <p className="line-clamp-3 text-sm text-white/60">{gear.description}</p>
+        <Button asChild variant="link" className="h-auto self-start p-0 text-sm">
+          <Link href={`/gear/${gear.id}`}>Show more</Link>
+        </Button>
 
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="text-white/60">
@@ -41,14 +51,6 @@ export function GearCard({ gear }: { gear: GearItem }) {
           </span>
         </div>
 
-        <Button
-          className="mt-auto w-full gap-2"
-          type="button"
-          disabled={!gear.isAvailable || gear.stockQuantity <= 0}
-        >
-          <ShoppingCart aria-hidden="true" />
-          Rent item
-        </Button>
       </div>
     </Card>
   );
