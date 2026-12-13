@@ -76,7 +76,7 @@ export const loginAction = async (redirectTo: string, prevState: LoginState, for
         if (decodedToken.role == "CUSTOMER") {
             redirect("/dashboard/customer/orders", "replace");
         } else if (decodedToken.role == "PROVIDER") {
-            redirect("/dashboard/provider", "replace");
+            redirect("/dashboard/provider/orders", "replace");
         } else if (decodedToken.role == "ADMIN") {
             redirect("/dashboard/admin", "replace");
         }
