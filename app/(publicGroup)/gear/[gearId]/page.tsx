@@ -21,6 +21,7 @@ async function GearDetails({ params }: GearDetailPageProps) {
   }
 
   const { data: gear } = result;
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <article className="mt-8 w-full border border-white/10 bg-white/4 p-6 sm:p-8">
@@ -56,7 +57,7 @@ async function GearDetails({ params }: GearDetailPageProps) {
       </dl>
 
       {gear.isAvailable && gear.stockQuantity > 0 ? (
-        <RentalForm gearId={gear.id} />
+        <RentalForm gearId={gear.id} today={today} />
       ) : (
         <p className="mt-8 border-t border-white/10 pt-6 text-sm text-white/60">
           This gear is currently unavailable for rental.

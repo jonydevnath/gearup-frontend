@@ -1,22 +1,35 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { createRentalAction } from "../_action/rentalAction";
 
 const inputClassName =
   "h-9 border-white/25 bg-white/4 text-white focus-visible:border-white/25 focus-visible:ring-0";
 
-export function RentalForm({ gearId }: { gearId: string }) {
-  const [state, action, pending] = useActionState(
-    createRentalAction.bind(null, gearId),
-    false,
-  );
+export function RentalForm({
+  gearId,
+  today,
+}: {
+  gearId: string;
+  today: string;
+}) {
+  const [startDate, setStartDate] = useState("");
+
+  const minEndDate = startDate
+    ? new Date(
+        new Date(`${startDate}T00:00:00.000Z`).getTime() + 86_400_000,
+      )
+        .toISOString()
+        .slice(0, 10)
+    : undefined;
 
   return (
-    <form action={action} className="mt-8 border-t border-white/10 pt-6">
+    <form
+      action={`/gear/${encodeURIComponent(gearId)}/checkout`}
+      method="get"
+      className="mt-8 border-t border-white/10 pt-6"
+    >
       <h2 className="text-xl font-semibold">Select Dates</h2>
 
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -31,7 +44,9 @@ export function RentalForm({ gearId }: { gearId: string }) {
             id="rental-start-date"
             name="startDate"
             type="date"
+            min={today || undefined}
             className={inputClassName}
+            onChange={(event) => setStartDate(event.target.value)}
             required
           />
         </div>
@@ -48,33 +63,17 @@ export function RentalForm({ gearId }: { gearId: string }) {
             name="endDate"
             type="date"
             className={inputClassName}
+            min={minEndDate}
             required
           />
         </div>
       </div>
 
-      {state && (
-        <p
-          className={`mt-4 text-sm ${state.success ? "text-emerald-300" : "text-red-300"}`}
-          role={state.success ? "status" : "alert"}
-        >
-          {state.message}
-        </p>
-      )}
-
       <Button
         type="submit"
-        disabled={pending}
         className="mt-5 h-9 border-0 bg-teal-700 text-sm hover:bg-teal-700/90"
       >
-        {pending ? (
-          <>
-            <Spinner aria-label="Creating rental order" />
-            Creating order...
-          </>
-        ) : (
-          "Rent Now"
-        )}
+        Rent Now
       </Button>
     </form>
   );
