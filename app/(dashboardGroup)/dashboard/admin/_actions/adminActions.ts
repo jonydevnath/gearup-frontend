@@ -63,6 +63,14 @@ export type AdminRental = {
   }[];
 };
 
+export type AdminCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  createdAt: string;
+};
+
 export type AdminActionState =
   | false
   | { success: true; message: string }
@@ -147,10 +155,21 @@ function isAdminRental(value: unknown): value is AdminRental {
   });
 }
 
+function isAdminCategory(value: unknown): value is AdminCategory {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    typeof value.slug === "string" &&
+    typeof value.description === "string" &&
+    typeof value.createdAt === "string"
+  );
+}
+
 async function requestAdminApi(
   path: string,
-  method: "GET" | "PATCH" = "GET",
-  body?: { status: AdminUserStatus },
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET",
+  body?: Record<string, string>,
 ): Promise<AdminApiResult> {
   const apiUrl = process.env.BACKEND_API_URL;
   if (!apiUrl) {
@@ -225,6 +244,12 @@ export async function getAdminRentals(): Promise<AdminListResult<AdminRental>> {
   return getAdminList("/api/admin/rentals", isAdminRental);
 }
 
+export async function getAdminCategories(): Promise<
+  AdminListResult<AdminCategory>
+> {
+  return getAdminList("/api/categories", isAdminCategory);
+}
+
 export async function updateAdminUserStatusAction(
   userId: string,
   status: AdminUserStatus,
@@ -255,5 +280,114 @@ export async function updateAdminUserStatusAction(
   }
 
   revalidatePath("/dashboard/admin");
+  return { success: true, message: result.message };
+}
+
+function getCategoryFields(formData: FormData) {
+  const name = formData.get("name");
+  const slug = formData.get("slug");
+  const description = formData.get("description");
+
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    typeof slug !== "string" ||
+    !slug.trim() ||
+    typeof description !== "string" ||
+    !description.trim()
+  ) {
+    return null;
+  }
+
+  return {
+    name: name.trim(),
+    slug: slug.trim(),
+    description: description.trim(),
+  };
+}
+
+export async function addAdminCategoryAction(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  void _previousState;
+  const fields = getCategoryFields(formData);
+  if (!fields) {
+    return {
+      success: false,
+      message: "Enter a category name, slug, and description.",
+    };
+  }
+
+  const result = await requestAdminApi("/api/categories", "POST", fields);
+  if (!result.success) return result;
+
+  if (
+    !isRecord(result.data) ||
+    !isAdminCategory(result.data.result)
+  ) {
+    throw new Error("The category API did not return the created category.");
+  }
+
+  revalidatePath("/dashboard/admin/categories");
+  return { success: true, message: result.message };
+}
+
+export async function updateAdminCategoryAction(
+  categoryId: string,
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  void _previousState;
+  if (!categoryId.trim()) {
+    return { success: false, message: "A category ID is required." };
+  }
+
+  const fields = getCategoryFields(formData);
+  if (!fields) {
+    return {
+      success: false,
+      message: "Enter a category name, slug, and description.",
+    };
+  }
+
+  const result = await requestAdminApi(
+    `/api/categories/${encodeURIComponent(categoryId.trim())}`,
+    "PUT",
+    fields,
+  );
+  if (!result.success) return result;
+
+  if (
+    !isRecord(result.data) ||
+    !isAdminCategory(result.data.result) ||
+    result.data.result.id !== categoryId.trim()
+  ) {
+    throw new Error("The category API did not confirm the requested update.");
+  }
+
+  revalidatePath("/dashboard/admin/categories");
+  return { success: true, message: result.message };
+}
+
+export async function deleteAdminCategoryAction(
+  categoryId: string,
+  _previousState: AdminActionState,
+  _formData: FormData,
+): Promise<AdminActionState> {
+  void _previousState;
+  void _formData;
+
+  if (!categoryId.trim()) {
+    return { success: false, message: "A category ID is required." };
+  }
+
+  const result = await requestAdminApi(
+    `/api/categories/${encodeURIComponent(categoryId.trim())}`,
+    "DELETE",
+  );
+  if (!result.success) return result;
+
+  revalidatePath("/dashboard/admin/categories");
   return { success: true, message: result.message };
 }
