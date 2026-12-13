@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getGearById } from "../../_action/gearAction";
+import { RentalForm } from "../../_component/RentalForm";
 
 type GearDetailPageProps = {
   params: Promise<{ gearId: string }>;
@@ -53,6 +54,14 @@ async function GearDetails({ params }: GearDetailPageProps) {
           <dd className="mt-1 font-medium">{gear.provider.fullName}</dd>
         </div>
       </dl>
+
+      {gear.isAvailable && gear.stockQuantity > 0 ? (
+        <RentalForm gearId={gear.id} />
+      ) : (
+        <p className="mt-8 border-t border-white/10 pt-6 text-sm text-white/60">
+          This gear is currently unavailable for rental.
+        </p>
+      )}
     </article>
   );
 }
