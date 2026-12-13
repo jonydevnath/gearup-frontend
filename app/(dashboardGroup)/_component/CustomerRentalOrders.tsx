@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -44,24 +44,46 @@ function RentalStatusBadge({ status }: { status: RentalOrderStatus }) {
   );
 }
 
-function TrackOrderStatusButton({ rentalId }: { rentalId: string }) {
+function TrackOrderStatusButton({
+  rentalId,
+  initialStatus,
+}: {
+  rentalId: string;
+  initialStatus: RentalOrderStatus;
+}) {
   const router = useRouter();
+  const processedState = useRef<RentalLookupState>(false);
   const [state, action, pending] = useActionState<RentalLookupState, FormData>(
     getRentalByIdAction.bind(null, rentalId),
     false,
   );
 
   useEffect(() => {
-    if (!state) return;
-    if (state.success) {
-      toast.success("Order status refreshed.", {
+    if (!state || processedState.current === state) return;
+    processedState.current = state;
+
+    if (!state.success) {
+      toast.error(state.message, { id: `track-order-${rentalId}` });
+      return;
+    }
+
+    if (state.data.status === initialStatus) {
+      toast.info("Order status is up to date.", {
         id: `track-order-${rentalId}`,
       });
-      router.refresh();
-    } else {
-      toast.error(state.message, { id: `track-order-${rentalId}` });
+      return;
     }
-  }, [router, rentalId, state]);
+
+    const description =
+      state.data.status === "PICKED_UP"
+        ? "The provider marked your gear as picked up. You can now use it."
+        : `Your order status is now ${state.data.status.replaceAll("_", " ")}.`;
+    toast.success("Order Updated", {
+      id: `track-order-${rentalId}`,
+      description,
+    });
+    router.refresh();
+  }, [initialStatus, router, rentalId, state]);
 
   return (
     <div>
@@ -311,7 +333,10 @@ export function CustomerRentalOrders({
           </ul>
 
           <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <TrackOrderStatusButton rentalId={order.id} />
+            <TrackOrderStatusButton
+              rentalId={order.id}
+              initialStatus={order.status}
+            />
             {order.status === "CONFIRMED" && (
               <StripeCheckoutForm
                 rentalOrderId={order.id}
