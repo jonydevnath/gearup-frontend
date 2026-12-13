@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { DeleteGearButton } from "../../../_component/DeleteGearButton";
 import { getAllGears } from "@/app/(publicGroup)/_action/gearAction";
 
 type GearInventoryPageProps = {
@@ -53,15 +54,18 @@ async function GearInventory({
                 ${gear.dailyRate} / day · {gear.stockQuantity} in stock
               </p>
             </div>
-            <Button
-              asChild
-              variant="outline"
-              className="shrink-0 border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
-            >
-              <Link href={`/dashboard/provider/gear/${gear.id}/edit`}>
-                Edit gear
-              </Link>
-            </Button>
+            <div className="flex shrink-0 items-start gap-2">
+              <Button
+                asChild
+                variant="outline"
+                className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+              >
+                <Link href={`/dashboard/provider/gear/${gear.id}/edit`}>
+                  Edit gear
+                </Link>
+              </Button>
+              <DeleteGearButton gearId={gear.id} gearTitle={gear.title} />
+            </div>
           </li>
         ))}
       </ul>
