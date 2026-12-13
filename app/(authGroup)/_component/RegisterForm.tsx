@@ -18,7 +18,7 @@ const RegisterForm = () => {
     useEffect(() => {
         if (!state) return;
         if (!state.success) return;
-        router.replace("/login");
+        router.replace("/auth/login");
     }, [state, router]);
 
     return (
