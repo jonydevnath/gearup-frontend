@@ -50,7 +50,7 @@ async function CategorySection() {
           <Link
             key={category.id}
             href={`/gear?categoryId=${encodeURIComponent(category.id)}`}
-            className="group flex min-h-36 flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-primary/50 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="group flex min-h-36 flex-col justify-between rounded-xl border border-white/10 bg-white/3 p-5 transition hover:border-primary/50 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Icon
               aria-hidden="true"
@@ -129,7 +129,7 @@ function CategoryFallback() {
       {Array.from({ length: 5 }, (_, index) => (
         <div
           key={index}
-          className="h-36 animate-pulse rounded-xl border border-white/10 bg-white/[0.03]"
+          className="h-36 animate-pulse rounded-xl border border-white/10 bg-white/3"
         />
       ))}
     </div>
@@ -168,14 +168,6 @@ function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link
-                className="transition hover:text-primary"
-                href="/dashboard/customer/orders"
-              >
-                My orders
-              </Link>
-            </li>
-            <li>
               <Link className="transition hover:text-primary" href="/auth/register">
                 Become a provider
               </Link>
@@ -202,9 +194,6 @@ function SiteFooter() {
               <span>123 Trail Lane, Example City</span>
             </li>
           </ul>
-          <p className="mt-3 text-xs text-amber-200/75">
-            Sample contact details — replace before launch.
-          </p>
         </div>
 
         <div>
@@ -223,7 +212,7 @@ function SiteFooter() {
               className="mt-1 shrink-0 text-primary"
               size={19}
             />
-            <p>Your payment is processed through Stripe’s secure checkout.</p>
+            <p>Your payment is processed through Stripe's secure checkout.</p>
           </div>
           <Button asChild className="mt-5 bg-teal-700 hover:bg-teal-700/90">
             <Link href="/gear">Find gear to rent</Link>
@@ -249,7 +238,7 @@ export default function Home() {
             aria-hidden="true"
             className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_20%,rgba(20,184,166,0.16),transparent_38%),radial-gradient(ellipse_at_25%_85%,rgba(45,48,54,0.5),transparent_48%)]"
           />
-          <div className="mx-auto grid min-h-[530px] max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-24">
+          <div className="mx-auto grid min-h-132.5 max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-24">
             <div className="max-w-2xl">
               <p className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">
                 <Mountain aria-hidden="true" size={14} />
@@ -293,12 +282,12 @@ export default function Home() {
 
             <div
               aria-hidden="true"
-              className="relative mx-auto flex aspect-square w-full max-w-[420px] items-center justify-center"
+              className="relative mx-auto flex aspect-square w-full max-w-105 items-center justify-center"
             >
               <div className="absolute inset-[8%] rounded-full border border-primary/15" />
               <div className="absolute inset-[18%] rounded-full border border-dashed border-white/10" />
               <div className="absolute inset-[29%] rounded-full bg-primary/10 blur-2xl" />
-              <div className="relative flex size-48 items-center justify-center rounded-[2.5rem] border border-primary/25 bg-gradient-to-br from-teal-950/90 to-[#17181c] shadow-[0_30px_100px_rgba(20,184,166,0.13)] sm:size-56">
+              <div className="relative flex size-48 items-center justify-center rounded-[2.5rem] border border-primary/25 bg-linear-to-br from-teal-950/90 to-[#17181c] shadow-[0_30px_100px_rgba(20,184,166,0.13)] sm:size-56">
                 <Mountain className="text-primary" size={96} strokeWidth={1.1} />
                 <span className="absolute -bottom-4 rounded-full border border-white/10 bg-[#141519] px-4 py-2 text-xs font-medium tracking-wide text-white/70">
                   YOUR NEXT ADVENTURE
