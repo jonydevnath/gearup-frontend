@@ -214,7 +214,7 @@ export async function deleteGearAction(
   const response = await fetch(
     `${apiUrl.replace(/\/+$/, "")}/api/providers/gear/${encodeURIComponent(gearId)}`,
     {
-      method: "DELETE",
+      method: "PATCH",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",

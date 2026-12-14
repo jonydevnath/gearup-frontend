@@ -5,6 +5,7 @@ const sections = [
   { href: "/dashboard/admin", label: "Users" },
   { href: "/dashboard/admin/gears", label: "Gear" },
   { href: "/dashboard/admin/rentals", label: "Rentals" },
+  { href: "/dashboard/admin/payments", label: "Payments" },
   { href: "/dashboard/admin/categories", label: "Categories" },
 ];
 

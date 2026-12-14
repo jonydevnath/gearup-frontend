@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { getPayments } from "@/app/_lib/paymentApi";
 
 const userStatuses = ["ACTIVE", "SUSPENDED"] as const;
 const userRoles = ["CUSTOMER", "PROVIDER", "ADMIN"] as const;
@@ -242,6 +243,10 @@ export async function getAdminGears(): Promise<AdminListResult<AdminGear>> {
 
 export async function getAdminRentals(): Promise<AdminListResult<AdminRental>> {
   return getAdminList("/api/admin/rentals", isAdminRental);
+}
+
+export async function getAdminPayments() {
+  return getPayments();
 }
 
 export async function getAdminCategories(): Promise<

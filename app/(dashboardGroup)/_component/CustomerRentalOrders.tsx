@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -357,9 +358,25 @@ export function CustomerRentalOrders({
               </p>
             )}
             {order.status === "PAID" && (
-              <p className="text-sm text-purple-200">
-                Payment received. Waiting for pickup.
-              </p>
+              <div className="flex flex-col gap-2 sm:items-end">
+                <p className="text-sm text-purple-200">
+                  Payment received. Waiting for pickup.
+                </p>
+                <Link
+                  href={`/dashboard/customer/orders/${encodeURIComponent(order.id)}/payment`}
+                  className="text-sm text-teal-300 underline underline-offset-4 hover:text-teal-200"
+                >
+                  View payment details
+                </Link>
+              </div>
+            )}
+            {(order.status === "PICKED_UP" || order.status === "RETURNED") && (
+              <Link
+                href={`/dashboard/customer/orders/${encodeURIComponent(order.id)}/payment`}
+                className="text-sm text-teal-300 underline underline-offset-4 hover:text-teal-200"
+              >
+                View payment details
+              </Link>
             )}
             {order.status === "RETURNED" && (
               <p className="text-sm text-slate-300">
