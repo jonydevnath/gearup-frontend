@@ -11,6 +11,7 @@ export type GearItem = {
   stockQuantity: number;
   isAvailable: boolean;
   category: {
+    id: string;
     name: string;
   };
 };
@@ -56,6 +57,7 @@ type GearDetailsApiResponse =
 export type GearFilters = {
   searchTerm?: string;
   brand?: string;
+  categoryId?: string;
   minPrice?: number;
   maxPrice?: number;
   page?: number;
@@ -81,6 +83,7 @@ function isGearItem(value: unknown): value is GearItem {
     typeof value.dailyRate === "string" &&
     typeof value.stockQuantity === "number" &&
     typeof value.isAvailable === "boolean" &&
+    typeof value.category.id === "string" &&
     typeof value.category.name === "string"
   );
 }
@@ -170,8 +173,10 @@ export async function getAllGears(filters: GearFilters = {}): Promise<GearApiRes
   });
   const searchTerm = filters.searchTerm?.trim();
   const brand = filters.brand?.trim();
+  const categoryId = filters.categoryId?.trim();
   if (searchTerm) params.set("searchTerm", searchTerm);
   if (brand) params.set("brand", brand);
+  if (categoryId) params.set("categoryId", categoryId);
   if (filters.minPrice !== undefined) params.set("minPrice", String(filters.minPrice));
   if (filters.maxPrice !== undefined) params.set("maxPrice", String(filters.maxPrice));
 
@@ -199,7 +204,7 @@ export async function getAllGears(filters: GearFilters = {}): Promise<GearApiRes
       dailyRate: gear.dailyRate,
       stockQuantity: gear.stockQuantity,
       isAvailable: gear.isAvailable,
-      category: { name: gear.category.name },
+      category: { id: gear.category.id, name: gear.category.name },
     })),
   };
 }

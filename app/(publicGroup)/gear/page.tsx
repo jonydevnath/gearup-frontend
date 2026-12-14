@@ -4,7 +4,10 @@ import { GearCard } from "../_component/GearCard";
 import { GearSearchForm } from "../_component/GearSearchForm";
 
 type GearPageProps = {
-  searchParams: Promise<{ searchTerm?: string | string[] }>;
+  searchParams: Promise<{
+    searchTerm?: string | string[];
+    categoryId?: string | string[];
+  }>;
 };
 
 async function getSearchTerm(searchParams: GearPageProps["searchParams"]) {
@@ -29,8 +32,14 @@ async function GearDetails({
 }: {
   searchParams: GearPageProps["searchParams"];
 }) {
-  const searchTerm = await getSearchTerm(searchParams);
-  const result = await getAllGears({ searchTerm }); // Fetch gear data based on the search term
+  const params = await searchParams;
+  const searchTerm = Array.isArray(params.searchTerm)
+    ? params.searchTerm[0] ?? ""
+    : params.searchTerm ?? "";
+  const categoryId = Array.isArray(params.categoryId)
+    ? params.categoryId[0] ?? ""
+    : params.categoryId ?? "";
+  const result = await getAllGears({ searchTerm, categoryId });
 
   if (!result.success) {
     return (
@@ -40,17 +49,23 @@ async function GearDetails({
     );
   }
 
-  if (result.data.length === 0) {
+  const gears = categoryId
+    ? result.data.filter((gear) => gear.category.id === categoryId)
+    : result.data;
+
+  if (gears.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        {searchTerm
-          ? `No gear matches "${searchTerm}".`
-          : "No gear is available yet."}
+        {categoryId
+          ? "No gear is available in this category yet."
+          : searchTerm
+            ? `No gear matches "${searchTerm}".`
+            : "No gear is available yet."}
       </p>
     );
   }
 
-  return result.data.map((gear) => (
+  return gears.map((gear) => (
     <GearCard key={gear.id} gear={gear} />
   ));
 }
