@@ -3,7 +3,8 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { io } from "next/cache";
 import jwt from "jsonwebtoken";
-import { Menu, Mountain, UserRound } from "lucide-react";
+import { LogOut, Menu, Mountain, UserRound } from "lucide-react";
+import { logoutAction } from "@/app/(authGroup)/_action/authAction";
 
 type UserRole = "CUSTOMER" | "PROVIDER" | "ADMIN";
 
@@ -107,6 +108,15 @@ function AccountMenu({ account }: { account: Account }) {
             </Link>
           ))}
         </nav>
+        <form action={logoutAction} className="mt-2 border-t border-white/10 pt-2">
+          <button
+            type="submit"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-red-300 transition hover:bg-white/10 hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+          >
+            <LogOut aria-hidden="true" size={16} />
+            Logout
+          </button>
+        </form>
       </div>
     </details>
   );

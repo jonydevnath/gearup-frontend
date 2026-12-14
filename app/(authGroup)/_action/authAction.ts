@@ -129,3 +129,10 @@ export const registerAction = async (_prevState: RegisterState, formData: FormDa
 
     return { success: true, message };
 }
+
+export const logoutAction = async () => {
+    const cookiesStore = await cookies();
+    cookiesStore.delete("accessToken");
+    cookiesStore.delete("refreshToken");
+    redirect("/auth/login");
+}
