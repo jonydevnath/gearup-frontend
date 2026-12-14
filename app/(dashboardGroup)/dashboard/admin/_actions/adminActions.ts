@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { getPayments } from "@/app/_lib/paymentApi";
 
@@ -334,6 +334,7 @@ export async function addAdminCategoryAction(
     throw new Error("The category API did not return the created category.");
   }
 
+  updateTag("gear-categories");
   revalidatePath("/dashboard/admin/categories");
   return { success: true, message: result.message };
 }
@@ -371,6 +372,7 @@ export async function updateAdminCategoryAction(
     throw new Error("The category API did not confirm the requested update.");
   }
 
+  updateTag("gear-categories");
   revalidatePath("/dashboard/admin/categories");
   return { success: true, message: result.message };
 }
@@ -393,6 +395,7 @@ export async function deleteAdminCategoryAction(
   );
   if (!result.success) return result;
 
+  updateTag("gear-categories");
   revalidatePath("/dashboard/admin/categories");
   return { success: true, message: result.message };
 }

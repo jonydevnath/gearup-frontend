@@ -57,7 +57,6 @@ type GearDetailsApiResponse =
 export type GearFilters = {
   searchTerm?: string;
   brand?: string;
-  categoryId?: string;
   minPrice?: number;
   maxPrice?: number;
   page?: number;
@@ -173,10 +172,8 @@ export async function getAllGears(filters: GearFilters = {}): Promise<GearApiRes
   });
   const searchTerm = filters.searchTerm?.trim();
   const brand = filters.brand?.trim();
-  const categoryId = filters.categoryId?.trim();
   if (searchTerm) params.set("searchTerm", searchTerm);
   if (brand) params.set("brand", brand);
-  if (categoryId) params.set("categoryId", categoryId);
   if (filters.minPrice !== undefined) params.set("minPrice", String(filters.minPrice));
   if (filters.maxPrice !== undefined) params.set("maxPrice", String(filters.maxPrice));
 

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
+
 export type GearCategory = {
   id: string;
   name: string;
@@ -22,6 +24,19 @@ function isGearCategory(value: unknown): value is GearCategory {
 }
 
 export async function getGearCategories(): Promise<CategoryListResult> {
+  try {
+    return { success: true, data: await getCachedGearCategories() };
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    return { success: false, message: error.message };
+  }
+}
+
+async function getCachedGearCategories(): Promise<GearCategory[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("gear-categories");
+
   const apiUrl = process.env.BACKEND_API_URL;
   if (!apiUrl) {
     throw new Error("BACKEND_API_URL is not configured.");
@@ -29,7 +44,6 @@ export async function getGearCategories(): Promise<CategoryListResult> {
 
   const response = await fetch(
     `${apiUrl.replace(/\/+$/, "")}/api/categories`,
-    { cache: "no-store" },
   );
   const result: unknown = await response.json();
 
@@ -42,10 +56,7 @@ export async function getGearCategories(): Promise<CategoryListResult> {
   }
 
   if (!response.ok || !result.success) {
-    return {
-      success: false,
-      message: result.message || "Unable to load categories.",
-    };
+    throw new Error(result.message || "Unable to load categories.");
   }
 
   if (
@@ -56,5 +67,5 @@ export async function getGearCategories(): Promise<CategoryListResult> {
     throw new Error("The category API returned invalid category data.");
   }
 
-  return { success: true, data: result.data.result };
+  return result.data.result;
 }

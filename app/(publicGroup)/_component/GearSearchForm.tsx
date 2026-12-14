@@ -6,16 +6,26 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export function GearSearchForm({ searchTerm }: { searchTerm: string }) {
+export function GearSearchForm({
+  searchTerm,
+  categoryId,
+}: {
+  searchTerm: string;
+  categoryId: string;
+}) {
   const router = useRouter();
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = (event) => {
-    const value = new FormData(event.currentTarget).get("searchTerm");
-
+    const formData = new FormData(event.currentTarget);
+    const value = formData.get("searchTerm");
     if (typeof value === "string" && value.trim()) return;
 
     event.preventDefault();
-    router.replace("/gear");
+    router.replace(
+      categoryId
+        ? `/gear?categoryId=${encodeURIComponent(categoryId)}`
+        : "/gear",
+    );
   };
 
   return (
@@ -25,6 +35,9 @@ export function GearSearchForm({ searchTerm }: { searchTerm: string }) {
       onSubmit={handleSubmit}
       className="flex w-full gap-2 sm:w-80"
     >
+      {categoryId && (
+        <input type="hidden" name="categoryId" value={categoryId} />
+      )}
       <Input
         type="search"
         name="searchTerm"

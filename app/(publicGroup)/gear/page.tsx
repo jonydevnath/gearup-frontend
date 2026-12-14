@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { getAllGears } from "../_action/gearAction";
-import { GearCard } from "../_component/GearCard";
+import { GearBrowser } from "../_component/GearBrowser";
+import { GearCategoryFilter } from "../_component/GearCategoryFilter";
 import { GearSearchForm } from "../_component/GearSearchForm";
+import { getGearCategories } from "@/app/(dashboardGroup)/_action/categoryQuery";
 
 type GearPageProps = {
   searchParams: Promise<{
@@ -10,11 +12,8 @@ type GearPageProps = {
   }>;
 };
 
-async function getSearchTerm(searchParams: GearPageProps["searchParams"]) {
-  const params = await searchParams;
-  return Array.isArray(params.searchTerm)
-    ? params.searchTerm[0] ?? ""
-    : params.searchTerm ?? "";
+function firstValue(value?: string | string[]) {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
 }
 
 async function GearSearch({
@@ -22,52 +21,99 @@ async function GearSearch({
 }: {
   searchParams: GearPageProps["searchParams"];
 }) {
-  const searchTerm = await getSearchTerm(searchParams);
+  const params = await searchParams;
+  const searchTerm = firstValue(params.searchTerm);
+  const categoryId = firstValue(params.categoryId);
 
-  return <GearSearchForm searchTerm={searchTerm} />;
+  return <GearSearchForm searchTerm={searchTerm} categoryId={categoryId} />;
 }
 
-async function GearDetails({
+async function GearCategorySection({
+  searchParams,
+}: {
+  searchParams: GearPageProps["searchParams"];
+}) {
+  const [params, categoryResult] = await Promise.all([
+    searchParams,
+    getGearCategories(),
+  ]);
+  const searchTerm = firstValue(params.searchTerm);
+
+  if (!categoryResult.success) {
+    return (
+      <p className="mb-6 text-sm text-amber-200" role="status">
+        Categories could not be loaded: {categoryResult.message}
+      </p>
+    );
+  }
+
+  const categoryId = firstValue(params.categoryId);
+  return (
+    <GearCategoryFilter
+      categories={categoryResult.data}
+      categoryId={categoryId}
+      searchTerm={searchTerm}
+    />
+  );
+}
+
+async function GearListing({
   searchParams,
 }: {
   searchParams: GearPageProps["searchParams"];
 }) {
   const params = await searchParams;
-  const searchTerm = Array.isArray(params.searchTerm)
-    ? params.searchTerm[0] ?? ""
-    : params.searchTerm ?? "";
-  const categoryId = Array.isArray(params.categoryId)
-    ? params.categoryId[0] ?? ""
-    : params.categoryId ?? "";
-  const result = await getAllGears({ searchTerm, categoryId });
+  const searchTerm = firstValue(params.searchTerm);
+  const categoryId = firstValue(params.categoryId);
+  const gearResult = await getAllGears({
+    searchTerm,
+    page: 1,
+    limit: 12,
+    sortBy: "createdAt",
+    sortOrder: "desc",
+  });
 
-  if (!result.success) {
+  if (!gearResult.success) {
     return (
       <p className="text-sm text-destructive" role="alert">
-        {result.message}
+        {gearResult.message}
       </p>
     );
   }
 
-  const gears = categoryId
-    ? result.data.filter((gear) => gear.category.id === categoryId)
-    : result.data;
+  const initialGears = categoryId
+    ? gearResult.data.filter((gear) => gear.category.id === categoryId)
+    : gearResult.data;
 
-  if (gears.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        {categoryId
-          ? "No gear is available in this category yet."
-          : searchTerm
-            ? `No gear matches "${searchTerm}".`
-            : "No gear is available yet."}
-      </p>
-    );
-  }
+  return (
+    <GearBrowser
+      key={`${searchTerm}:${categoryId}`}
+      initialGears={initialGears}
+      initialPage={gearResult.meta.page}
+      totalPages={gearResult.meta.totalPages}
+      searchTerm={searchTerm}
+      categoryId={categoryId}
+    />
+  );
+}
 
-  return gears.map((gear) => (
-    <GearCard key={gear.id} gear={gear} />
-  ));
+function GearLoadingFallback() {
+  return (
+    <div role="status" aria-label="Loading gear">
+      <p className="sr-only">Loading gear...</p>
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
+        {Array.from({ length: 8 }, (_, index) => (
+          <div
+            key={index}
+            className="h-72 animate-pulse rounded-xl border border-white/10 bg-white/5"
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export default function GearPage({ searchParams }: GearPageProps) {
@@ -95,22 +141,26 @@ export default function GearPage({ searchParams }: GearPageProps) {
             fallback={
               <div
                 aria-hidden="true"
-                className="h-9 w-full animate-pulse border border-white/10 bg-white/5 sm:w-80"
+                className="h-10 w-full animate-pulse rounded-md bg-white/10 sm:w-80"
               />
             }
           >
             <GearSearch searchParams={searchParams} />
           </Suspense>
         </header>
-
-        <section
-          aria-label="Available gear"
-          className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        <Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              className="mb-6 h-16 w-full animate-pulse rounded-md bg-white/5 sm:max-w-xs"
+            />
+          }
         >
-          <Suspense fallback={<p className="text-white/60" role="status">Loading gear...</p>}>
-            <GearDetails searchParams={searchParams} />
-          </Suspense>
-        </section>
+          <GearCategorySection searchParams={searchParams} />
+        </Suspense>
+        <Suspense fallback={<GearLoadingFallback />}>
+          <GearListing searchParams={searchParams} />
+        </Suspense>
       </div>
     </main>
   );
