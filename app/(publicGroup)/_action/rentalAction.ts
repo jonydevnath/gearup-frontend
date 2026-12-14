@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getRentalDays } from "../_lib/rentalDates";
 
@@ -119,22 +119,6 @@ export async function createStripeCheckoutAction(
     return { success: false, message: "Sign in to continue to payment." };
   }
 
-  const requestHeaders = await headers();
-  const originHeader =
-    requestHeaders.get("origin") ?? requestHeaders.get("referer");
-  if (!originHeader) {
-    throw new Error("The frontend origin is missing from the checkout request.");
-  }
-
-  const appUrl = new URL(originHeader);
-  if (appUrl.protocol !== "http:" && appUrl.protocol !== "https:") {
-    throw new Error("The frontend origin is invalid.");
-  }
-
-  const encodedOrderId = encodeURIComponent(rentalOrderId.trim());
-  const successUrl = `${appUrl.origin}/payment?success=true&session_id={CHECKOUT_SESSION_ID}`;
-  const cancelUrl = `${appUrl.origin}/payment?success=false&rentalOrderId=${encodedOrderId}`;
-
   const response = await fetch(
     `${apiUrl.replace(/\/+$/, "")}/api/payments/create-checkout-session`,
     {
@@ -145,8 +129,6 @@ export async function createStripeCheckoutAction(
       },
       body: JSON.stringify({
         rentalOrderId: rentalOrderId.trim(),
-        successUrl,
-        cancelUrl,
       }),
     },
   );
