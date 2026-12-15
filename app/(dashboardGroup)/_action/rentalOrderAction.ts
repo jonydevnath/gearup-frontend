@@ -213,14 +213,10 @@ export async function getRentalByIdAction(
   return { success: true, message: result.message, data: result.data };
 }
 
-export async function markRentalAsReturnedAction(
+async function updateCustomerRentalStatus(
   rentalId: string,
-  _previousState: EmptyActionState,
-  _formData: FormData,
+  status: "CANCELLED" | "RETURNED",
 ): Promise<EmptyActionState> {
-  void _previousState;
-  void _formData;
-
   if (!rentalId.trim()) {
     return { success: false, message: "A rental order ID is required." };
   }
@@ -228,20 +224,40 @@ export async function markRentalAsReturnedAction(
   const result = await requestCustomerApi(
     `/api/rentals/${encodeURIComponent(rentalId.trim())}/status`,
     "PATCH",
-    { status: "RETURNED" },
+    { status },
   );
   if (!result.success) return result;
 
   if (
     !isRecord(result.data) ||
     result.data.id !== rentalId.trim() ||
-    result.data.status !== "RETURNED"
+    result.data.status !== status
   ) {
-    throw new Error("The rental API did not confirm the returned status.");
+    throw new Error(`The rental API did not confirm the ${status.toLowerCase()} status.`);
   }
 
   revalidatePath("/dashboard/customer/orders");
   return { success: true, message: result.message, data: null };
+}
+
+export async function cancelRentalOrderAction(
+  rentalId: string,
+  _previousState: EmptyActionState,
+  _formData: FormData,
+): Promise<EmptyActionState> {
+  void _previousState;
+  void _formData;
+  return updateCustomerRentalStatus(rentalId, "CANCELLED");
+}
+
+export async function markRentalAsReturnedAction(
+  rentalId: string,
+  _previousState: EmptyActionState,
+  _formData: FormData,
+): Promise<EmptyActionState> {
+  void _previousState;
+  void _formData;
+  return updateCustomerRentalStatus(rentalId, "RETURNED");
 }
 
 export async function submitRentalReviewAction(

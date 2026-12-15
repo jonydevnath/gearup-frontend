@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { StripeCheckoutForm } from "@/app/(publicGroup)/_component/StripeCheckoutForm";
 import {
+  cancelRentalOrderAction,
   getRentalByIdAction,
   markRentalAsReturnedAction,
   submitRentalReviewAction,
@@ -102,6 +103,58 @@ function TrackOrderStatusButton({
             </>
           ) : (
             "Track Order Status"
+          )}
+        </Button>
+      </form>
+      {state && !state.success && (
+        <p className="mt-2 text-sm text-red-300" role="alert">
+          {state.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CancelRentalButton({ rentalId }: { rentalId: string }) {
+  const [state, action, pending] = useActionState<EmptyActionState, FormData>(
+    cancelRentalOrderAction.bind(null, rentalId),
+    false,
+  );
+
+  useEffect(() => {
+    if (!state) return;
+    if (state.success) {
+      toast.success("Rental order canceled.", {
+        id: `cancel-order-${rentalId}`,
+      });
+    } else {
+      toast.error(state.message, { id: `cancel-order-${rentalId}` });
+    }
+  }, [rentalId, state]);
+
+  return (
+    <div>
+      <form
+        action={action}
+        onSubmit={(event) => {
+          if (!window.confirm("Cancel this rental order?")) {
+            event.preventDefault();
+          }
+        }}
+      >
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={pending}
+          className="border-red-300/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-red-100"
+        >
+          {pending ? (
+            <>
+              <Spinner aria-label="Canceling rental order" />
+              Canceling...
+            </>
+          ) : (
+            "Cancel Order"
           )}
         </Button>
       </form>
@@ -353,9 +406,15 @@ export function CustomerRentalOrders({
               </div>
             )}
             {order.status === "PLACED" && (
-              <p className="text-sm text-amber-200">
-                Waiting for the provider to confirm this order.
-              </p>
+              <div className="flex flex-col gap-3 sm:items-end">
+                <p className="text-sm text-amber-200">
+                  Waiting for the provider to confirm this order.
+                </p>
+                <CancelRentalButton rentalId={order.id} />
+              </div>
+            )}
+            {order.status === "CONFIRMED" && (
+              <CancelRentalButton rentalId={order.id} />
             )}
             {order.status === "PAID" && (
               <div className="flex flex-col gap-2 sm:items-end">
