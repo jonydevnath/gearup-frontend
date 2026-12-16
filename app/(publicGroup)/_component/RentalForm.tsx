@@ -10,9 +10,11 @@ const inputClassName =
 export function RentalForm({
   gearId,
   today,
+  stockQuantity,
 }: {
   gearId: string;
   today: string;
+  stockQuantity: number;
 }) {
   const [startDate, setStartDate] = useState("");
 
@@ -66,6 +68,29 @@ export function RentalForm({
             min={minEndDate}
             required
           />
+        </div>
+
+        <div>
+          <label
+            className="mb-2 block text-sm font-medium"
+            htmlFor="rental-quantity"
+          >
+            Quantity
+          </label>
+          <Input
+            id="rental-quantity"
+            name="quantity"
+            type="number"
+            min={1}
+            max={stockQuantity}
+            step={1}
+            defaultValue={1}
+            className={inputClassName}
+            required
+          />
+          <p className="mt-1 text-xs text-white/50">
+            {stockQuantity} available
+          </p>
         </div>
       </div>
 

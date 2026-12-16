@@ -12,6 +12,7 @@ type CheckoutPageProps = {
   searchParams: Promise<{
     startDate?: string | string[];
     endDate?: string | string[];
+    quantity?: string | string[];
     rentalOrderId?: string | string[];
     orderCreated?: string | string[];
   }>;
@@ -28,6 +29,8 @@ async function CheckoutContent({
   const [{ gearId }, query] = await Promise.all([params, searchParams]);
   const startDate = firstValue(query.startDate);
   const endDate = firstValue(query.endDate);
+  const quantityValue = firstValue(query.quantity) ?? "1";
+  const quantity = Number(quantityValue);
   const rentalOrderId = firstValue(query.rentalOrderId);
   const orderCreated = firstValue(query.orderCreated) === "1";
   const rentalDays = getRentalDays(startDate, endDate);
@@ -35,6 +38,8 @@ async function CheckoutContent({
   if (
     typeof startDate !== "string" ||
     typeof endDate !== "string" ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
     rentalDays === null
   ) {
     return (
@@ -69,11 +74,30 @@ async function CheckoutContent({
   }
 
   const gear = result.data;
+  if (!rentalOrderId && quantity > gear.stockQuantity) {
+    return (
+      <main className="min-h-dvh bg-[#0b0c0f] px-4 py-10 text-white sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl">
+          <p className="text-sm text-red-300" role="alert">
+            The requested quantity exceeds the available stock.
+          </p>
+          <Link
+            href={`/gear/${encodeURIComponent(gearId)}`}
+            className="mt-5 inline-flex items-center gap-2 text-sm text-white/65 underline underline-offset-4 hover:text-white"
+          >
+            <ArrowLeft aria-hidden="true" size={16} />
+            Back to gear
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   const dailyRate = Number(gear.dailyRate);
   if (!Number.isFinite(dailyRate) || dailyRate < 0) {
     throw new Error("Gear has an invalid daily rental rate.");
   }
-  const subtotal = dailyRate * rentalDays;
+  const subtotal = dailyRate * rentalDays * quantity;
 
   return (
     <main
@@ -134,7 +158,7 @@ async function CheckoutContent({
             </div>
             <div>
               <dt className="text-white/55">Quantity</dt>
-              <dd className="mt-1 font-medium">1</dd>
+              <dd className="mt-1 font-medium">{quantity}</dd>
             </div>
           </dl>
 
@@ -164,6 +188,7 @@ async function CheckoutContent({
               gearId={gear.id}
               startDate={startDate}
               endDate={endDate}
+              quantity={quantity}
             />
           )}
         </section>

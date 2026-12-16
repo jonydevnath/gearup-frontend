@@ -10,10 +10,12 @@ export function CreateRentalOrderForm({
   gearId,
   startDate,
   endDate,
+  quantity,
 }: {
   gearId: string;
   startDate: string;
   endDate: string;
+  quantity: number;
 }) {
   const [state, action, pending] = useActionState(
     createRentalAction.bind(null, gearId),
@@ -30,6 +32,7 @@ export function CreateRentalOrderForm({
     <form action={action} className="mt-6">
       <input type="hidden" name="startDate" value={startDate} />
       <input type="hidden" name="endDate" value={endDate} />
+      <input type="hidden" name="quantity" value={quantity} />
       {state && (
         <p className="mb-4 text-sm text-red-300" role="alert">
           {state.message}

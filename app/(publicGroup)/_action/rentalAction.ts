@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getGearById } from "./gearAction";
 import { getRentalDays } from "../_lib/rentalDates";
 
 type RentalState =
@@ -21,17 +22,22 @@ export async function createRentalAction(
 ): Promise<RentalState> {
   const startDate = formData.get("startDate");
   const endDate = formData.get("endDate");
+  const quantityValue = formData.get("quantity");
+  const quantity =
+    typeof quantityValue === "string" ? Number(quantityValue) : Number.NaN;
   const rentalDays = getRentalDays(startDate, endDate);
 
   if (
     !gearId.trim() ||
     typeof startDate !== "string" ||
     typeof endDate !== "string" ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
     rentalDays === null
   ) {
     return {
       success: false,
-      message: "Choose valid rental dates. The end date must be after the start date.",
+      message: "Choose valid rental dates and a whole-number quantity greater than zero.",
     };
   }
 
@@ -39,6 +45,17 @@ export async function createRentalAction(
     return {
       success: false,
       message: "The rental start date cannot be in the past.",
+    };
+  }
+
+  const gearResult = await getGearById(gearId.trim());
+  if (!gearResult.success) {
+    return { success: false, message: gearResult.message };
+  }
+  if (!gearResult.data.isAvailable || quantity > gearResult.data.stockQuantity) {
+    return {
+      success: false,
+      message: "The requested quantity is not currently available.",
     };
   }
 
@@ -64,7 +81,7 @@ export async function createRentalAction(
     body: JSON.stringify({
       startDate,
       endDate,
-      items: [{ gearId: gearId.trim(), quantity: 1 }],
+      items: [{ gearId: gearId.trim(), quantity }],
     }),
   });
   const result: unknown = await response.json();
@@ -93,6 +110,7 @@ export async function createRentalAction(
   const query = new URLSearchParams({
     startDate,
     endDate,
+    quantity: String(quantity),
     rentalOrderId: order.id,
     orderCreated: "1",
   });

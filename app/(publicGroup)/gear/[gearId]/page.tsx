@@ -57,7 +57,11 @@ async function GearDetails({ params }: GearDetailPageProps) {
       </dl>
 
       {gear.isAvailable && gear.stockQuantity > 0 ? (
-        <RentalForm gearId={gear.id} today={today} />
+        <RentalForm
+          gearId={gear.id}
+          today={today}
+          stockQuantity={gear.stockQuantity}
+        />
       ) : (
         <p className="mt-8 border-t border-white/10 pt-6 text-sm text-white/60">
           This gear is currently unavailable for rental.
