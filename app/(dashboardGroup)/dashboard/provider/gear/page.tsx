@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { DeleteGearButton } from "../../../_component/DeleteGearButton";
+import { GearAvailabilityButton } from "../../../_component/GearAvailabilityButton";
 import { getProviderGears } from "../../../_action/gearAction";
 
 type GearInventoryPageProps = {
@@ -36,39 +36,69 @@ async function GearInventory({
 
   return (
     <>
-      <ul className="divide-y divide-white/10 border-y border-white/10">
-        {result.data.map((gear) => (
-          <li
-            key={gear.id}
-            className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wide text-white/55">
-                {gear.category.name}
-              </p>
-              <h2 className="mt-1 truncate font-semibold">{gear.title}</h2>
-              <p className="mt-1 line-clamp-2 text-sm text-white/60">
-                {gear.description}
-              </p>
-              <p className="mt-2 text-sm text-white/60">
-                ${gear.dailyRate} / day · {gear.stockQuantity} in stock
-              </p>
-            </div>
-            <div className="flex shrink-0 items-start gap-2">
-              <Button
-                asChild
-                variant="outline"
-                className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
-              >
-                <Link href={`/dashboard/provider/gear/${gear.id}/edit`}>
-                  Edit gear
-                </Link>
-              </Button>
-              <DeleteGearButton gearId={gear.id} gearTitle={gear.title} />
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="overflow-x-auto border-y border-white/10">
+        <table className="w-full min-w-2xl text-left">
+          <thead className="border-b border-white/10 text-xs uppercase tracking-wide text-white/55">
+            <tr>
+              <th scope="col" className="py-3 pr-4 font-medium">
+                Gear
+              </th>
+              <th scope="col" className="px-4 py-3 font-medium">
+                Status
+              </th>
+              <th scope="col" className="py-3 pl-4 text-right font-medium">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/10">
+            {result.data.map((gear) => (
+              <tr key={gear.id}>
+                <td className="py-5 pr-4">
+                  <p className="text-xs font-medium uppercase tracking-wide text-white/55">
+                    {gear.category.name}
+                  </p>
+                  <h2 className="mt-1 font-semibold">{gear.title}</h2>
+                  <p className="mt-1 line-clamp-2 text-sm text-white/60">
+                    {gear.description}
+                  </p>
+                  <p className="mt-2 text-sm text-white/60">
+                    ${gear.dailyRate} / day · {gear.stockQuantity} in stock
+                  </p>
+                </td>
+                <td className="px-4 py-5">
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                      gear.isAvailable
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-white/10 text-white/60"
+                    }`}
+                  >
+                    {gear.isAvailable ? "Enabled" : "Disabled"}
+                  </span>
+                </td>
+                <td className="py-5 pl-4">
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                    >
+                      <Link href={`/dashboard/provider/gear/${gear.id}/edit`}>
+                        Edit gear
+                      </Link>
+                    </Button>
+                    <GearAvailabilityButton
+                      gearId={gear.id}
+                      isAvailable={gear.isAvailable}
+                    />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {result.meta.totalPages > 1 && (
         <nav

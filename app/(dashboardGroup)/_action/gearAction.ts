@@ -299,14 +299,15 @@ export async function updateGearAction(
   };
 }
 
-export async function deleteGearAction(
+export async function updateGearAvailabilityAction(
   gearId: string,
+  isAvailable: boolean,
   _previousState: GearActionState,
 ): Promise<GearActionState> {
   void _previousState;
 
-  if (!gearId.trim()) {
-    return { success: false, message: "A gear ID is required." };
+  if (!gearId.trim() || typeof isAvailable !== "boolean") {
+    return { success: false, message: "A gear ID and valid status are required." };
   }
 
   const apiUrl = process.env.BACKEND_API_URL;
@@ -318,7 +319,7 @@ export async function deleteGearAction(
   if (!accessToken) {
     return {
       success: false,
-      message: "Sign in with a provider account to delete gear.",
+      message: "Sign in with a provider account to update gear availability.",
     };
   }
 
@@ -330,7 +331,7 @@ export async function deleteGearAction(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ isAvailable: false }),
+      body: JSON.stringify({ isAvailable }),
     },
   );
   const result: unknown = await response.json();
@@ -340,13 +341,14 @@ export async function deleteGearAction(
     typeof result.success !== "boolean" ||
     typeof result.message !== "string"
   ) {
-    throw new Error("The delete-gear API returned an invalid response.");
+    throw new Error("The gear availability API returned an invalid response.");
   }
 
   if (!response.ok || !result.success) {
     return {
       success: false,
-      message: result.message || "Unable to delete gear. Please try again.",
+      message:
+        result.message || "Unable to update gear availability. Please try again.",
     };
   }
 
@@ -354,6 +356,8 @@ export async function deleteGearAction(
 
   return {
     success: true,
-    message: result.message || "Gear deleted successfully.",
+    message:
+      result.message ||
+      `Gear ${isAvailable ? "enabled" : "disabled"} successfully.`,
   };
 }

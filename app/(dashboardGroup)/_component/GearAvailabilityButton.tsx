@@ -3,43 +3,35 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { deleteGearAction } from "../_action/gearAction";
+import { updateGearAvailabilityAction } from "../_action/gearAction";
 
-export function DeleteGearButton({
+export function GearAvailabilityButton({
   gearId,
-  gearTitle,
+  isAvailable,
 }: {
   gearId: string;
-  gearTitle: string;
+  isAvailable: boolean;
 }) {
   const [state, action, pending] = useActionState(
-    deleteGearAction.bind(null, gearId),
+    updateGearAvailabilityAction.bind(null, gearId, !isAvailable),
     false,
   );
 
   return (
-    <form
-      action={action}
-      onSubmit={(event) => {
-        if (!window.confirm(`Delete "${gearTitle}"? This cannot be undone.`)) {
-          event.preventDefault();
-        }
-      }}
-      className="flex flex-col items-end gap-1"
-    >
+    <form action={action} className="flex flex-col items-end gap-1">
       <Button
         type="submit"
-        variant="destructive"
+        variant="outline"
         disabled={pending}
-        className="shrink-0"
+        className="shrink-0 border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
       >
         {pending ? (
           <>
-            <Spinner aria-label="Deleting gear" />
-            Deleting...
+            <Spinner aria-label={`${isAvailable ? "Disabling" : "Enabling"} gear`} />
+            {isAvailable ? "Disabling..." : "Enabling..."}
           </>
         ) : (
-          "Delete"
+          (isAvailable ? "Disable" : "Enable")
         )}
       </Button>
       {state && (
