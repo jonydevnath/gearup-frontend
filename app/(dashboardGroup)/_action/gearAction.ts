@@ -8,8 +8,117 @@ type GearActionState =
   | { success: true; message: string }
   | { success: false; message: string };
 
+export type ProviderGearItem = {
+  id: string;
+  title: string;
+  brand: string | null;
+  description: string;
+  dailyRate: string;
+  stockQuantity: number;
+  isAvailable: boolean;
+  category: { id: string; name: string };
+};
+
+export type ProviderGearListResult =
+  | {
+      success: true;
+      data: ProviderGearItem[];
+      meta: { page: number; totalPages: number };
+    }
+  | { success: false; message: string };
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function isProviderGearItem(value: unknown): value is ProviderGearItem {
+  return (
+    isRecord(value) &&
+    isRecord(value.category) &&
+    typeof value.id === "string" &&
+    typeof value.title === "string" &&
+    (typeof value.brand === "string" || value.brand === null) &&
+    typeof value.description === "string" &&
+    typeof value.dailyRate === "string" &&
+    typeof value.stockQuantity === "number" &&
+    typeof value.isAvailable === "boolean" &&
+    typeof value.category.id === "string" &&
+    typeof value.category.name === "string"
+  );
+}
+
+export async function getProviderGears(
+  page: number,
+  limit = 10,
+): Promise<ProviderGearListResult> {
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    !Number.isInteger(limit) ||
+    limit < 1
+  ) {
+    return { success: false, message: "Invalid gear inventory page." };
+  }
+
+  const apiUrl = process.env.BACKEND_API_URL;
+  if (!apiUrl) {
+    throw new Error("BACKEND_API_URL is not configured.");
+  }
+
+  const accessToken = (await cookies()).get("accessToken")?.value;
+  if (!accessToken) {
+    return {
+      success: false,
+      message: "Sign in with a provider account to view your gear.",
+    };
+  }
+
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  const response = await fetch(
+    `${apiUrl.replace(/\/+$/, "")}/api/providers/gear?${query}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    },
+  );
+  const result: unknown = await response.json();
+
+  if (
+    !isRecord(result) ||
+    typeof result.success !== "boolean" ||
+    typeof result.message !== "string"
+  ) {
+    throw new Error("The provider gear API returned an invalid response.");
+  }
+
+  if (!response.ok || !result.success) {
+    return {
+      success: false,
+      message: result.message || "Unable to load your gear inventory.",
+    };
+  }
+
+  if (
+    !Array.isArray(result.data) ||
+    !result.data.every(isProviderGearItem) ||
+    !isRecord(result.meta) ||
+    typeof result.meta.page !== "number" ||
+    typeof result.meta.totalPages !== "number"
+  ) {
+    throw new Error("The provider gear API returned invalid inventory data.");
+  }
+
+  return {
+    success: true,
+    data: result.data,
+    meta: {
+      page: result.meta.page,
+      totalPages: result.meta.totalPages,
+    },
+  };
 }
 
 export async function addGearAction(
@@ -93,6 +202,7 @@ export async function addGearAction(
     };
   }
 
+  revalidatePath("/dashboard/provider/gear");
   return {
     success: true,
     message: result.message || "Gear added successfully.",
@@ -182,6 +292,7 @@ export async function updateGearAction(
     };
   }
 
+  revalidatePath("/dashboard/provider/gear");
   return {
     success: true,
     message: result.message || "Gear updated successfully.",

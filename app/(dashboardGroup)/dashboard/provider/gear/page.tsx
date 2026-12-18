@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DeleteGearButton } from "../../../_component/DeleteGearButton";
-import { getAllGears } from "@/app/(publicGroup)/_action/gearAction";
+import { getProviderGears } from "../../../_action/gearAction";
 
 type GearInventoryPageProps = {
   searchParams: Promise<{ page?: string | string[] }>;
@@ -16,7 +16,7 @@ async function GearInventory({
   const requestedPage = Number(pageValue);
   const page =
     Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const result = await getAllGears({ page, limit: 10 });
+  const result = await getProviderGears(page, 10);
 
   if (!result.success) {
     return (
